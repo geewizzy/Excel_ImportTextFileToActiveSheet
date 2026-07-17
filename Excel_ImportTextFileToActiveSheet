@@ -1,0 +1,58 @@
+Sub a7_ImportTextFileToActiveSheet()
+' USE - Sub ImportTextFileFailSafe()
+' Import Text File user input - 07-17-2026
+Dim FileDialog As FileDialog
+Dim SelectedFile As String
+Dim ws As Worksheet
+Dim QueryTableObject As QueryTable
+' Set target to the sheet you are currently looking at
+Set ws = ActiveSheet
+' Set up the file picker window
+Set FileDialog = Application.FileDialog(msoFileDialogFilePicker)
+With FileDialog
+.Title = "Select the Text File to Import"
+.Filters.Clear
+.Filters.Add "Text Files", "*.txt; *.csv", 1
+.AllowMultiSelect = False
+' Exit macro if the user clicks "Cancel"
+If .Show = False Then Exit Sub
+SelectedFile = .SelectedItems(1)
+End With
+' Temporarily disable background calculations and events for speed
+Application.ScreenUpdating = False
+Application.DisplayAlerts = False
+Application.EnableEvents = False
+' Clear out the active sheet to make room for fresh data
+ws.Cells.Clear
+' Import the data using an optimized background data connections stream
+Set QueryTableObject = ws.QueryTables.Add(Connection:="TEXT;" & SelectedFile, Destination:=ws.Range("A1"))
+With QueryTableObject
+.Name = "TextImport"
+.FieldNames = True
+.RowNumbers = False
+.FillAdjacentFormulas = False
+.PreserveFormatting = True
+.RefreshOnFileOpen = False
+.RefreshStyle = xlInsertDeleteCells
+.SavePassword = False
+.SaveData = True
+.AdjustColumnWidth = True
+.RefreshPeriod = 0
+.TextFilePromptOnRefresh = False
+.TextFilePlatform = 65001 ' Forces UTF-8 encoding so text formatting doesn't break
+.TextFileStartRow = 1
+' Change this line if your data uses commas instead of carets or tabs
+.TextFileParseType = xlDelimited
+.TextFileTabDelimiter = True ' Keeps support for standard files
+.TextFileOtherDelimiter = "^" ' Sets caret as the primary separator string
+' Executes the lightning-fast data stream
+.Refresh BackgroundQuery:=False
+End With
+' Safely sever the live connection connection so it stays as normal, raw values
+QueryTableObject.Delete
+' Turn default Excel features back on
+Application.EnableEvents = True
+Application.DisplayAlerts = True
+Application.ScreenUpdating = True
+MsgBox "Import Complete! All text values dropped cleanly into the sheet.", vbInformation
+End Sub
